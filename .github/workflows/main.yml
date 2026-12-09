@@ -1,0 +1,62 @@
+name: Build CYD Bruce + 5GHz
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src5g/**'
+      - 'patch.py'
+      - '.github/workflows/**'
+
+env:
+  ENV_NAME: CYD-2432S028
+  BRUCE_REF: '2b6ba4d490bfcf94ce2574c6154537dbd5838c3d'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v4
+        with:
+          path: mine
+
+      - name: Checkout Bruce
+        uses: actions/checkout@v4
+        with:
+          repository: BruceDevices/firmware
+          ref: ${{ env.BRUCE_REF }}
+          path: bruce
+          submodules: recursive
+
+      - name: Add 5GHz module + patch menu
+        run: |
+          cp mine/src5g/ext5g.cpp bruce/src/modules/wifi/ext5g.cpp
+          python3 mine/patch.py bruce
+          grep -n "ext5g_setup" bruce/src/core/menu_items/WifiMenu.cpp
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: ${{ runner.os }}-pio-${{ hashFiles('bruce/platformio.ini') }}
+          restore-keys: |
+            ${{ runner.os }}-pio-
+
+      - name: Install PlatformIO
+        run: pip install platformio esptool
+
+      - name: Set version
+        working-directory: bruce
+        run: |
+          version="cyd5g-${GITHUB_SHA::7}"
+          sed -i "s/-DBRUCE_VERSION=/-DBRUCE_VERSION='\"$version\"' ; /g" ./platformio.ini
+
+      - name: Compile
+        working-directory: bruce
+        run: |
+          set
