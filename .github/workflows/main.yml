@@ -23,7 +23,7 @@ jobs:
       - run: pip install platformio esptool
       - name: compile
         working-directory: bruce
-        run: pio run -e CYD-2432S028
+        run: pio run -e CYD-2432W328R-or-S024R
       - uses: actions/upload-artifact@v4
         with:
           name: Bruce-CYD-5GHz
