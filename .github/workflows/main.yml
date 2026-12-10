@@ -23,9 +23,24 @@ jobs:
       - run: pip install platformio esptool
       - name: compile
         working-directory: bruce
-        run: pio run -e CYD-2432W328R-or-S024R
+        run: pio run -e CYD-2432S028
+      - name: merge
+        working-directory: bruce/.pio/build/CYD-2432S028
+        run: |
+          python - <<'PY'
+          import json, subprocess
+          a = json.load(open('flasher_args.json'))
+          fs = a.get('flash_settings', {})
+          args = ['python','-m','esptool','--chip','esp32','merge_bin','-o','CYD-Bruce.bin',
+                  '--flash_mode', fs.get('flash_mode','dio'),
+                  '--flash_freq', fs.get('flash_freq','40m'),
+                  '--flash_size', fs.get('flash_size','4MB')]
+          for off, f in sorted(a['flash_files'].items(), key=lambda x: int(x[0],16)):
+              args += [off, f]
+          print(' '.join(args)); subprocess.check_call(args)
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Bruce-CYD-5GHz
-          path: bruce/Bruce-*.bin
+          name: CYD-Bruce
+          path: bruce/.pio/build/CYD-2432S028/CYD-Bruce.bin
           if-no-files-found: error
